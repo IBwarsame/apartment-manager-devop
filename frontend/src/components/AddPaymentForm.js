@@ -3,7 +3,7 @@ import React, { useState, useEffect } from "react";
 function AddPaymentForm({ onClose, onPaymentAdded }) {
   const [formData, setFormData] = useState({
     apartment: "",
-    booking: "",
+    booking: "", // This will now hold a tenant ID or null
     amount: "",
     dueDate: "",
     status: "pending",
@@ -12,35 +12,39 @@ function AddPaymentForm({ onClose, onPaymentAdded }) {
   });
 
   const [apartments, setApartments] = useState([]);
-  const [bookings, setBookings] = useState([]);
-  const [filteredBookings, setFilteredBookings] = useState([]);
+  // Renamed 'bookings' to 'tenants' and 'filteredBookings' to 'filteredTenants'
+  const [tenants, setTenants] = useState([]);
+  const [filteredTenants, setFilteredTenants] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    // Fetch apartments and bookings
+    // Fetch apartments and TENANTS (not bookings)
     Promise.all([
       fetch("http://localhost:8000/api/apartments").then(res => res.json()),
-      fetch("http://localhost:8000/api/bookings").then(res => res.json())
+      fetch("http://localhost:8000/api/tenants").then(res => res.json()) // Fetch tenants here
     ])
-    .then(([apartmentsData, bookingsData]) => {
+    .then(([apartmentsData, tenantsData]) => { // Renamed 'bookingsData' to 'tenantsData'
       setApartments(apartmentsData);
-      setBookings(bookingsData);
+      setTenants(tenantsData); // Set tenants state
     })
-    .catch(err => console.error("Error fetching data:", err));
+    .catch(err => console.error("Error fetching data for payment form:", err));
   }, []);
 
-  // Filter bookings when apartment changes
+  // Filter TENANTS when apartment changes
   useEffect(() => {
     if (formData.apartment) {
-      const relevantBookings = bookings.filter(
-        booking => booking.apartment === formData.apartment && booking.status === "active"
+      // Filter for active tenants whose 'apartment' field matches selected apartment's _id
+      const relevantTenants = tenants.filter(
+        tenant => tenant.apartment && tenant.apartment._id === formData.apartment && tenant.status === "active"
       );
-      setFilteredBookings(relevantBookings);
+      setFilteredTenants(relevantTenants); // Set filtered tenants
     } else {
-      setFilteredBookings([]);
+      setFilteredTenants([]);
     }
-  }, [formData.apartment, bookings]);
+    // Reset selected booking/tenant if apartment changes
+    setFormData(prev => ({ ...prev, booking: "" }));
+  }, [formData.apartment, tenants]); // Depend on formData.apartment and tenants state
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -56,6 +60,9 @@ function AddPaymentForm({ onClose, onPaymentAdded }) {
       const paymentData = {
         ...formData,
         amount: parseFloat(formData.amount),
+        // --- THIS LINE IS THE CRITICAL FIX FOR THE BOOKING ID ---
+        booking: formData.booking === "" ? null : formData.booking, // Send null if no tenant is selected
+        // --- END FIX ---
       };
 
       const response = await fetch("http://localhost:8000/api/payments", {
@@ -70,10 +77,10 @@ function AddPaymentForm({ onClose, onPaymentAdded }) {
         onPaymentAdded(data);
         onClose();
       } else {
-        setError(data.error || "Error adding payment");
+        setError(data.error || "Failed to add payment");
       }
     } catch (error) {
-      setError("Network error, please try again");
+      setError("Network error. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -125,23 +132,28 @@ function AddPaymentForm({ onClose, onPaymentAdded }) {
             </div>
           </div>
 
-          {/* Booking Selection (if apartment selected) */}
+          {/* Tenant Selection (if apartment selected) */}
           {formData.apartment && (
             <div className="form-group">
-              <label>Tenant/Booking</label>
+              <label>Tenant (Optional)</label> {/* Label changed from Tenant/Booking */}
               <select
-                name="booking"
+                name="booking" // Still map to 'booking' in formData
                 value={formData.booking}
                 onChange={handleChange}
               >
                 <option value="">Select Tenant (Optional)</option>
-                {filteredBookings.map((booking) => (
-                  <option key={booking._id} value={booking._id}>
-                    {booking.tenantName} - ${booking.monthlyRent}/month
-                  </option>
-                ))}
+                {/* Iterate through filteredTenants */}
+                {filteredTenants.length > 0 ? (
+                  filteredTenants.map((tenant) => (
+                    <option key={tenant._id} value={tenant._id}>
+                      {tenant.name} - Unit {tenant.apartment?.number}
+                    </option>
+                  ))
+                ) : (
+                  <option value="" disabled>No active tenants for this apartment</option>
+                )}
               </select>
-              <small>Optional - links payment to specific tenant lease</small>
+              <small>Optional - links payment to a specific active tenant</small>
             </div>
           )}
 
@@ -184,8 +196,7 @@ function AddPaymentForm({ onClose, onPaymentAdded }) {
               <option value="check">Check</option>
               <option value="bank_transfer">Bank Transfer</option>
               <option value="credit_card">Credit Card</option>
-              <option value="venmo">Venmo</option>
-              <option value="zelle">Zelle</option>
+              {/* Removed Venmo and Zelle */}
             </select>
           </div>
 
@@ -202,7 +213,7 @@ function AddPaymentForm({ onClose, onPaymentAdded }) {
           </div>
 
           <div className="form-actions">
-            <button type="button" onClick={onClose} className="cancel-btn">
+            <button type="button" className="cancel-btn" onClick={onClose}>
               Cancel
             </button>
             <button type="submit" className="submit-btn" disabled={loading}>

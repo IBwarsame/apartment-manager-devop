@@ -1,178 +1,150 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
+import "../styles/App.css";
 
 function Dashboard() {
   const [stats, setStats] = useState({
     apartments: { total: 0, available: 0, occupied: 0, maintenance: 0 },
     payments: { pending: 0, paid: 0, overdue: 0, totalRevenue: 0 },
     maintenance: { reported: 0, scheduled: 0, inProgress: 0, completed: 0 },
-    tenants: { active: 0, pending: 0, ended: 0 }
+    tenants: { active: 0, pending: 0, ended: 0 },
   });
   const [loading, setLoading] = useState(true);
+  const [online, setOnline] = useState(true);
 
   useEffect(() => {
     fetchDashboardData();
   }, []);
 
-  const fetchDashboardData = async () => {
+  async function fetchDashboardData() {
     try {
       const [apartments, payments, maintenance, tenants] = await Promise.all([
-        fetch("http://localhost:8000/api/apartments").then(res => res.json()),
-        fetch("http://localhost:8000/api/payments").then(res => res.json()),
-        fetch("http://localhost:8000/api/maintenance").then(res => res.json()),
-        fetch("http://localhost:8000/api/tenants").then(res => res.json())
+        fetch("http://localhost:8000/api/apartments").then((res) => res.json()),
+        fetch("http://localhost:8000/api/payments").then((res) => res.json()),
+        fetch("http://localhost:8000/api/maintenance").then((res) => res.json()),
+        fetch("http://localhost:8000/api/tenants").then((res) => res.json()),
       ]);
 
-      // Calculate apartment stats
-      const apartmentStats = {
-        total: apartments.length,
-        available: apartments.filter(a => a.status === 'available').length,
-        occupied: apartments.filter(a => a.status === 'occupied').length,
-        maintenance: apartments.filter(a => a.status === 'maintenance').length
-      };
-
-      // Calculate payment stats
-      const now = new Date();
-      const paymentStats = {
-        pending: payments.filter(p => p.status === 'pending').length,
-        paid: payments.filter(p => p.status === 'paid').length,
-        overdue: payments.filter(p => 
-          p.status === 'pending' && new Date(p.dueDate) < now
-        ).length,
-        totalRevenue: payments
-          .filter(p => p.status === 'paid')
-          .reduce((sum, p) => sum + p.amount, 0)
-      };
-
-      // Calculate maintenance stats
-      const maintenanceStats = {
-        reported: maintenance.filter(m => m.status === 'reported').length,
-        scheduled: maintenance.filter(m => m.status === 'scheduled').length,
-        inProgress: maintenance.filter(m => m.status === 'in-progress').length,
-        completed: maintenance.filter(m => m.status === 'completed').length
-      };
-
-      // Calculate tenant stats
-      const tenantStats = {
-        active: tenants.filter(t => t.status === 'active').length,
-        pending: tenants.filter(t => t.status === 'pending').length,
-        ended: tenants.filter(t => t.status === 'ended').length
-      };
-
       setStats({
-        apartments: apartmentStats,
-        payments: paymentStats,
-        maintenance: maintenanceStats,
-        tenants: tenantStats
+        apartments: {
+          total: apartments.length,
+          available: apartments.filter((a) => a.status === "available").length,
+          occupied: apartments.filter((a) => a.status === "occupied").length,
+          maintenance: apartments.filter((a) => a.status === "maintenance").length,
+        },
+        payments: {
+          pending: payments.filter((p) => p.status === "pending").length,
+          paid: payments.filter((p) => p.status === "paid").length,
+          overdue: payments.filter((p) => p.status === "overdue").length,
+          totalRevenue: payments
+            .filter((p) => p.status === "paid")
+            .reduce((sum, p) => sum + p.amount, 0),
+        },
+        maintenance: {
+          reported: maintenance.filter((m) => m.status === "reported").length,
+          scheduled: maintenance.filter((m) => m.status === "scheduled").length,
+          inProgress: maintenance.filter(
+            (m) => m.status === "in-progress"
+          ).length,
+          completed: maintenance.filter((m) => m.status === "completed").length,
+        },
+        tenants: {
+          active: tenants.filter((t) => t.status === "active").length,
+          pending: tenants.filter((t) => t.status === "pending").length,
+          ended: tenants.filter((t) => t.status === "ended").length,
+        },
       });
-    } catch (error) {
-      console.error("Error fetching dashboard data:", error);
+      setOnline(true);
+    } catch (err) {
+      console.error("Backend offline or fetch failed:", err);
+      setOnline(false);
     } finally {
       setLoading(false);
     }
-  };
+  }
 
-  if (loading) return <div className="loading">Loading dashboard...</div>;
+  if (loading)
+    return (
+      <div className="loading" style={{ textAlign: "center" }}>
+        Loading Dashboard...
+      </div>
+    );
+
+  const occupancyRate =
+    stats.apartments.total > 0
+      ? Math.round((stats.apartments.occupied / stats.apartments.total) * 100)
+      : 0;
+  
+  const paymentData = [
+    { name: "Paid", value: stats.payments.paid, color: "#BDA18C" },
+    { name: "Pending", value: stats.payments.pending, color: "#E6DCD3" },
+    { name: "Overdue", value: stats.payments.overdue, color: "#3F352C" },
+  ];
 
   return (
-    <div className="dashboard">
+    <div className="dashboard" style={{ maxWidth: 1000, margin: "0 auto" }}>
       <h2 className="dashboard-title">Property Overview</h2>
 
-      <div className="dashboard-grid">
-        {/* Apartments Overview */}
-        <div className="dashboard-section">
-          <h3 className="section-title">Apartments</h3>
-          <div className="stats-grid">
-            <div className="stat-item">
-              <div className="stat-number">{stats.apartments.total}</div>
-              <div className="stat-label">Total Units</div>
-            </div>
-            <div className="stat-item available">
-              <div className="stat-number">{stats.apartments.available}</div>
-              <div className="stat-label">Available</div>
-            </div>
-            <div className="stat-item occupied">
-              <div className="stat-number">{stats.apartments.occupied}</div>
-              <div className="stat-label">Occupied</div>
-            </div>
-            <div className="stat-item maintenance">
-              <div className="stat-number">{stats.apartments.maintenance}</div>
-              <div className="stat-label">Maintenance</div>
-            </div>
-          </div>
+      {!online && (
+        <div
+          style={{
+            background: "#fee",
+            border: "1px solid #fcc",
+            padding: "1rem",
+            borderRadius: "8px",
+            marginBottom: "2rem",
+            textAlign: "center",
+          }}
+        >
+          ⚠️ Backend offline or unreachable
         </div>
+      )}
 
-        {/* Payments Overview */}
-        <div className="dashboard-section">
-          <h3 className="section-title">Payments</h3>
-          <div className="stats-grid">
-            <div className="stat-item revenue">
-              <div className="stat-number">${stats.payments.totalRevenue.toLocaleString()}</div>
-              <div className="stat-label">Total Revenue</div>
-            </div>
-            <div className="stat-item pending">
-              <div className="stat-number">{stats.payments.pending}</div>
-              <div className="stat-label">Pending</div>
-            </div>
-            <div className="stat-item paid">
-              <div className="stat-number">{stats.payments.paid}</div>
-              <div className="stat-label">Paid</div>
-            </div>
-            <div className="stat-item overdue">
-              <div className="stat-number">{stats.payments.overdue}</div>
-              <div className="stat-label">Overdue</div>
-            </div>
-          </div>
+      <div className="stats-bar" style={{ marginBottom: "3rem" }}>
+        <div className="stat-card">
+          <div className="stat-number">{stats.apartments.total}</div>
+          <div className="stat-label">Total Apartments</div>
         </div>
+        <div className="stat-card">
+          <div className="stat-number">{occupancyRate}%</div>
+          <div className="stat-label">Occupancy Rate</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-number">
+            ${stats.payments.totalRevenue.toLocaleString()}
+          </div>
+          <div className="stat-label">Total Revenue</div>
+        </div>
+      </div>
 
-        {/* Maintenance Overview */}
-        <div className="dashboard-section">
-          <h3 className="section-title">Maintenance</h3>
-          <div className="stats-grid">
-            <div className="stat-item reported">
-              <div className="stat-number">{stats.maintenance.reported}</div>
-              <div className="stat-label">Reported</div>
-            </div>
-            <div className="stat-item scheduled">
-              <div className="stat-number">{stats.maintenance.scheduled}</div>
-              <div className="stat-label">Scheduled</div>
-            </div>
-            <div className="stat-item in-progress">
-              <div className="stat-number">{stats.maintenance.inProgress}</div>
-              <div className="stat-label">In Progress</div>
-            </div>
-            <div className="stat-item completed">
-              <div className="stat-number">{stats.maintenance.completed}</div>
-              <div className="stat-label">Completed</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Tenants Overview */}
-        <div className="dashboard-section">
-          <h3 className="section-title">Tenants</h3>
-          <div className="stats-grid">
-            <div className="stat-item active">
-              <div className="stat-number">{stats.tenants.active}</div>
-              <div className="stat-label">Active</div>
-            </div>
-            <div className="stat-item pending">
-              <div className="stat-number">{stats.tenants.pending}</div>
-              <div className="stat-label">Pending</div>
-            </div>
-            <div className="stat-item ended">
-              <div className="stat-number">{stats.tenants.ended}</div>
-              <div className="stat-label">Ended</div>
-            </div>
-            <div className="stat-item occupancy">
-              <div className="stat-number">
-                {stats.apartments.total > 0 
-                  ? Math.round((stats.apartments.occupied / stats.apartments.total) * 100)
-                  : 0}%
-              </div>
-              <div className="stat-label">Occupancy</div>
-            </div>
-          </div>
-        </div>
+      <div
+        style={{
+          background: "var(--white)",
+          borderRadius: "16px",
+          padding: "2rem",
+          border: "1px solid var(--light-beige)",
+          boxShadow: "0 4px 25px rgba(63,53,44,0.1)",
+        }}
+      >
+        <h3 style={{ marginBottom: "1rem", color: "var(--dark-brown)" }}>
+          Payment Status
+        </h3>
+        <ResponsiveContainer width="100%" height={300}>
+          <BarChart
+            data={paymentData}
+            layout="vertical"
+            margin={{ top: 15, right: 30, left: 0, bottom: 15 }}
+          >
+            <XAxis type="number" />
+            <YAxis dataKey="name" type="category" />
+            <Tooltip />
+            <Bar dataKey="value" radius={10}>
+              {paymentData.map((entry, index) => (
+                <Cell key={`cell-${index}`} fill={entry.color} />
+              ))}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
       </div>
     </div>
   );

@@ -1002,32 +1002,7 @@
   .maintenance-form {
     padding: 2rem;
   }
-  /* Dashboard */
-.dashboard {
-    padding: 2rem 0;
-  }
-  
-  .dashboard-title {
-    font-size: 2rem;
-    font-weight: 300;
-    color: var(--dark-brown);
-    margin-bottom: 2rem;
-    letter-spacing: 2px;
-  }
-  
-  .dashboard-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 2rem;
-  }
-  
-  .dashboard-section {
-    background: var(--white);
-    border-radius: 16px;
-    padding: 2rem;
-    box-shadow: 0 6px 25px rgba(63, 53, 44, 0.08);
-    border: 1px solid var(--light-beige);
-  }
+
   
   .section-title {
     font-size: 1.2rem;
