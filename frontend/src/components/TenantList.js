@@ -6,7 +6,7 @@ import ConfirmationDialog from "./ConfirmationDialog";
 function TenantList() {
   const [tenants, setTenants] = useState([]);
   const [showAddForm, setShowAddForm] = useState(false);
-  const [showEditForm, setShowEditForm] = useState(false);  
+  const [showEditForm, setShowEditForm] = useState(false);
   const [selectedTenant, setSelectedTenant] = useState(null);
   const [showDialog, setShowDialog] = useState(false);
 
@@ -45,9 +45,11 @@ function TenantList() {
   };
 
   const handleTenantUpdated = (updatedTenant) => {
-    setTenants(tenants.map(t => 
-      t._id === updatedTenant._id ? updatedTenant : t
-    ));
+    setTenants(
+      tenants.map((t) =>
+        t._id === updatedTenant._id ? updatedTenant : t
+      )
+    );
   };
 
   const openEditForm = (tenant) => {
@@ -89,7 +91,10 @@ function TenantList() {
 
       <div className="tenants-grid">
         {tenants.map((tenant) => (
-          <div key={tenant._id} className={`tenant-card status-${tenant.status}`}>
+          <div
+            key={tenant._id}
+            className={`tenant-card status-${tenant.status}`}
+          >
             <div className="tenant-header">
               <h3>{tenant.name}</h3>
               <div className="tenant-actions">
@@ -117,7 +122,9 @@ function TenantList() {
               <p>Apartment: {tenant.apartment?.number || "N/A"}</p>
               <p>Status: {tenant.status}</p>
               {tenant.endDate && (
-                <p>End Date: {new Date(tenant.endDate).toLocaleDateString()}</p>
+                <p>
+                  End Date: {new Date(tenant.endDate).toLocaleDateString()}
+                </p>
               )}
             </div>
           </div>
@@ -152,4 +159,5 @@ function TenantList() {
     </div>
   );
 }
+
 export default TenantList;
